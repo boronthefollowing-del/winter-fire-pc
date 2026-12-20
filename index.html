@@ -2034,6 +2034,11 @@ function updateCamera(dt) {
   }
   var minHoriz = 1.9;
   maxT = Math.max(maxT, Math.min(1, minHoriz / segLen));
+  // at the monument the camera stays wide: no close pull-in inside the shrine zone
+  if (shrineNear > 0.25) {
+    var wideT = Math.min(1, (11 + 6 * shrineNear) / segLen);
+    if (maxT < wideT) maxT = wideT;
+  }
 
   var cx = px + ox * maxT;
   var cz = pz + oz * maxT;
