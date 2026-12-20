@@ -1653,34 +1653,75 @@ function makeDraugr() {
 
   // neck + skull with a face
   var neck = new T.Mesh(new T.CylinderGeometry(0.085, 0.11, 0.16, 8), fleshD);
-  neck.position.y = 2.02;
+  neck.position.y = 2.13;
+  neck.scale.set(1, 1.7, 1);
   g.add(neck);
   var head = new T.Group();
-  head.position.set(0, 2.12, 0.04);
-  var skull = new T.Mesh(new T.SphereGeometry(0.205, 14, 11), boneM);
-  skull.scale.set(0.95, 1.06, 1.0);
+  head.position.set(0, 2.30, 0.045);
+  var skullM = new T.MeshLambertMaterial({ color: 0x8b8e85, flatShading: true });
+  var cavityM = new T.MeshBasicMaterial({ color: 0x0b0e0d });
+  var skull = new T.Mesh(new T.IcosahedronGeometry(0.185, 1), skullM);
+  skull.scale.set(1.0, 1.08, 1.02);
+  skull.position.y = 0.03;
   skull.castShadow = true;
   head.add(skull);
-  var brow = new T.Mesh(new T.SphereGeometry(0.175, 12, 8), boneM);
-  brow.position.set(0, 0.055, 0.055);
-  brow.scale.set(1.02, 0.42, 0.72);
+  var brow = new T.Mesh(new T.ConeGeometry(0.185, 0.11, 6), skullM);
+  brow.rotation.x = Math.PI / 2;
+  brow.rotation.y = Math.PI / 6;
+  brow.position.set(0, 0.085, 0.075);
+  brow.scale.set(1.0, 0.62, 0.42);
   head.add(brow);
-  var muzzle = lathe([[0.001, 0], [0.105, 0.02], [0.115, 0.12], [0.09, 0.20], [0.001, 0.24]], 10, boneM);
-  muzzle.rotation.x = Math.PI / 2;
-  muzzle.position.set(0, -0.075, 0.10);
-  muzzle.scale.set(1, 1, 0.82);
-  head.add(muzzle);
-  var socketL = new T.Mesh(new T.SphereGeometry(0.062, 8, 6), new T.MeshLambertMaterial({ color: 0x161b19 }));
-  socketL.position.set(-0.082, 0.005, 0.165);
-  var socketR = socketL.clone(); socketR.position.x = 0.082;
-  head.add(socketL); head.add(socketR);
-  var eyeL = new T.Mesh(new T.SphereGeometry(0.044, 8, 6), eyeM);
-  eyeL.position.set(-0.082, 0.005, 0.190);
-  var eyeR = eyeL.clone(); eyeR.position.x = 0.082;
-  head.add(eyeL); head.add(eyeR);
-  var jaw = new T.Mesh(new T.SphereGeometry(0.105, 10, 8), boneM);
-  jaw.position.set(0, -0.155, 0.075);
-  jaw.scale.set(1.05, 0.55, 0.95);
+  [-1, 1].forEach(function (sd) {
+    var cheek = new T.Mesh(new T.ConeGeometry(0.075, 0.13, 5), skullM);
+    cheek.rotation.set(0.4, sd * 0.7, sd * 0.9);
+    cheek.position.set(sd * 0.125, -0.045, 0.075);
+    head.add(cheek);
+  });
+  [-1, 1].forEach(function (sd) {
+    var cav = new T.Mesh(new T.SphereGeometry(0.078, 9, 7), cavityM);
+    cav.position.set(sd * 0.078, 0.012, 0.062);
+    head.add(cav);
+    var rim = new T.Mesh(new T.TorusGeometry(0.072, 0.021, 4, 9), skullM);
+    rim.position.set(sd * 0.078, 0.012, 0.145);
+    head.add(rim);
+    var eye = new T.Mesh(new T.SphereGeometry(0.028, 8, 6), eyeM);
+    eye.position.set(sd * 0.078, 0.008, 0.134);
+    head.add(eye);
+  });
+  var noseHole = new T.Mesh(new T.ConeGeometry(0.032, 0.085, 5), cavityM);
+  noseHole.position.set(0, -0.045, 0.150);
+  head.add(noseHole);
+  var maxilla = lathe([[0.001, 0], [0.098, 0.02], [0.105, 0.10], [0.088, 0.19], [0.001, 0.22]], 8, skullM);
+  maxilla.position.set(0, -0.185, 0.050);
+  maxilla.scale.set(1, 1, 0.9);
+  head.add(maxilla);
+  var mouth = new T.Mesh(new T.SphereGeometry(0.085, 8, 6), cavityM);
+  mouth.position.set(0, -0.205, 0.085);
+  mouth.scale.set(1.0, 0.26, 0.55);
+  head.add(mouth);
+  for (var ti = -2; ti <= 2; ti++) {
+    var ut = new T.Mesh(new T.ConeGeometry(0.021, 0.065, 4), boneM);
+    ut.position.set(ti * 0.032, -0.238, 0.128 - Math.abs(ti) * 0.008);
+    ut.rotation.x = Math.PI;
+    head.add(ut);
+  }
+  var jaw = new T.Group();
+  jaw.position.set(0, -0.135, 0.0);
+  jaw.rotation.x = 0.26;
+  var jawBone = new T.Mesh(new T.TorusGeometry(0.082, 0.030, 4, 9, Math.PI), skullM);
+  jawBone.rotation.x = -Math.PI / 2;
+  jawBone.rotation.z = Math.PI;
+  jawBone.position.set(0, -0.03, 0.075);
+  jaw.add(jawBone);
+  var chin = new T.Mesh(new T.ConeGeometry(0.058, 0.10, 5), skullM);
+  chin.rotation.x = 1.35;
+  chin.position.set(0, -0.055, 0.155);
+  jaw.add(chin);
+  for (var tj = -1; tj <= 1; tj++) {
+    var lt = new T.Mesh(new T.ConeGeometry(0.019, 0.055, 4), boneM);
+    lt.position.set(tj * 0.032, 0.010, 0.135 - Math.abs(tj) * 0.008);
+    jaw.add(lt);
+  }
   head.add(jaw);
   // hood: open cone behind the skull
   var hood = new T.Mesh(new T.CylinderGeometry(0.21, 0.33, 0.46, 12, 1, true, Math.PI * 0.58, Math.PI * 0.84), clothM);
