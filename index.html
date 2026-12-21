@@ -3405,6 +3405,244 @@ W.__winter.dodge = function () { doDodge(); };
 W.__winter.throwAxe = function () { doThrow(); };
 W.__winter.camp = camp;
 
+/* ============================================================
+   fx2 — surface texture pass + lighting pass (Stage A)
+   appended after campaign.js, so every mesh already exists.
+   ============================================================ */
+
+/* ---------- 1. canvas detail textures ---------- */
+var DETAIL = {};
+function detailTex(kind) {
+  if (DETAIL[kind]) return DETAIL[kind];
+  var S = 256, c = makeCanvas(S, S), x = c.getContext('2d');
+  var i, v, a;
+  function grey(base, spread, alpha) {
+    v = Math.round(base + (Math.random() - 0.5) * spread);
+    return 'rgba(' + v + ',' + v + ',' + v + ',' + alpha + ')';
+  }
+  x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, S, S);
+  if (kind === 'rock') {
+    for (i = 0; i < 900; i++) {
+      x.fillStyle = grey(200, 90, 0.10 + Math.random() * 0.22);
+      var rx = 2 + Math.random() * 12, ry = 2 + Math.random() * 10;
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, rx, ry, Math.random() * 3, 0, 6.283); x.fill();
+    }
+    for (i = 0; i < 70; i++) {                       // angular cracks
+      x.strokeStyle = 'rgba(90,90,90,' + (0.10 + Math.random() * 0.26) + ')';
+      x.lineWidth = 0.6 + Math.random() * 1.4;
+      var px = Math.random() * S, py = Math.random() * S, ang = Math.random() * 6.283;
+      x.beginPath(); x.moveTo(px, py);
+      for (var s2 = 0; s2 < 4; s2++) { ang += (Math.random() - 0.5) * 1.1; px += Math.cos(ang) * (4 + Math.random() * 14); py += Math.sin(ang) * (4 + Math.random() * 14); x.lineTo(px, py); }
+      x.stroke();
+    }
+  } else if (kind === 'snow') {
+    for (i = 0; i < 2600; i++) {
+      x.fillStyle = grey(232, 40, 0.10 + Math.random() * 0.22);
+      x.fillRect(Math.random() * S, Math.random() * S, 1 + Math.random() * 2.4, 1 + Math.random() * 2.4);
+    }
+    for (i = 0; i < 90; i++) {                        // wind ripples
+      x.strokeStyle = 'rgba(214,214,214,' + (0.03 + Math.random() * 0.05) + ')';
+      x.lineWidth = 1 + Math.random() * 3;
+      var yy = Math.random() * S;
+      x.beginPath(); x.moveTo(0, yy);
+      for (var xx = 0; xx <= S; xx += 16) x.lineTo(xx, yy + Math.sin(xx * 0.06) * 5);
+      x.stroke();
+    }
+    for (i = 0; i < 340; i++) {                       // sparkles
+      x.fillStyle = 'rgba(255,255,255,' + (0.35 + Math.random() * 0.5) + ')';
+      x.fillRect(Math.random() * S, Math.random() * S, 1.2, 1.2);
+    }
+  } else if (kind === 'wood') {
+    for (i = 0; i < 520; i++) {
+      x.strokeStyle = grey(190, 90, 0.10 + Math.random() * 0.24);
+      x.lineWidth = 0.6 + Math.random() * 2.2;
+      var wx = Math.random() * S;
+      x.beginPath(); x.moveTo(wx, 0);
+      x.bezierCurveTo(wx + (Math.random() - 0.5) * 9, S * 0.33, wx + (Math.random() - 0.5) * 9, S * 0.66, wx + (Math.random() - 0.5) * 7, S);
+      x.stroke();
+    }
+    for (i = 0; i < 5; i++) {                         // knots
+      var kx = Math.random() * S, ky = Math.random() * S;
+      for (var r2 = 3; r2 < 11; r2 += 2) {
+        x.strokeStyle = 'rgba(120,120,120,' + (0.16 + Math.random() * 0.14) + ')';
+        x.lineWidth = 1.2; x.beginPath(); x.ellipse(kx, ky, r2, r2 * 0.7, 0, 0, 6.283); x.stroke();
+      }
+    }
+  } else if (kind === 'cloth') {
+    x.strokeStyle = 'rgba(196,196,196,0.55)'; x.lineWidth = 1;
+    for (i = 0; i < S; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, S); x.stroke(); }
+    x.strokeStyle = 'rgba(226,226,226,0.5)';
+    for (i = 0; i < S; i += 3) { x.beginPath(); x.moveTo(0, i); x.lineTo(S, i); x.stroke(); }
+    for (i = 0; i < 500; i++) {
+      x.fillStyle = grey(205, 70, 0.10 + Math.random() * 0.18);
+      x.fillRect(Math.random() * S, Math.random() * S, 2 + Math.random() * 5, 1 + Math.random() * 2);
+    }
+    for (i = 0; i < 26; i++) {                        // wear patches
+      x.fillStyle = 'rgba(150,150,150,' + (0.05 + Math.random() * 0.09) + ')';
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 8 + Math.random() * 26, 6 + Math.random() * 18, Math.random() * 3, 0, 6.283); x.fill();
+    }
+  } else if (kind === 'fur') {
+    for (i = 0; i < 3000; i++) {
+      var fx = Math.random() * S, fy = Math.random() * S, fl = 3 + Math.random() * 9, fa = -1.9 + Math.random() * 0.9;
+      x.strokeStyle = grey(196, 110, 0.14 + Math.random() * 0.3);
+      x.lineWidth = 0.7 + Math.random() * 1.1;
+      x.beginPath(); x.moveTo(fx, fy); x.lineTo(fx + Math.cos(fa) * fl, fy + Math.sin(fa) * fl); x.stroke();
+    }
+  } else if (kind === 'metal') {
+    for (i = 0; i < 420; i++) {                       // scratches
+      x.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '250,250,250,' : '110,110,110,') + (0.10 + Math.random() * 0.3) + ')';
+      x.lineWidth = 0.5 + Math.random() * 1.0;
+      var mx = Math.random() * S, my = Math.random() * S, ml = 6 + Math.random() * 40, ma = (Math.random() - 0.5) * 0.5;
+      x.beginPath(); x.moveTo(mx, my); x.lineTo(mx + Math.cos(ma) * ml, my + Math.sin(ma) * ml); x.stroke();
+    }
+    for (i = 0; i < 240; i++) {
+      x.fillStyle = grey(210, 80, 0.06 + Math.random() * 0.14);
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 3 + Math.random() * 10, 2 + Math.random() * 8, Math.random() * 3, 0, 6.283); x.fill();
+    }
+  } else if (kind === 'bone') {
+    for (i = 0; i < 700; i++) {
+      x.fillStyle = grey(206, 70, 0.08 + Math.random() * 0.16);
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 1 + Math.random() * 6, 1 + Math.random() * 5, Math.random() * 3, 0, 6.283); x.fill();
+    }
+    for (i = 0; i < 60; i++) {
+      x.strokeStyle = 'rgba(130,128,120,' + (0.12 + Math.random() * 0.2) + ')';
+      x.lineWidth = 0.6;
+      var bx = Math.random() * S, by = Math.random() * S;
+      x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + (Math.random() - 0.5) * 26, by + (Math.random() - 0.5) * 26); x.stroke();
+    }
+  } else if (kind === 'skin') {
+    for (i = 0; i < 2200; i++) {
+      x.fillStyle = grey(200, 60, 0.05 + Math.random() * 0.12);
+      x.fillRect(Math.random() * S, Math.random() * S, 1, 1);
+    }
+    for (i = 0; i < 40; i++) {
+      x.fillStyle = 'rgba(150,140,130,' + (0.04 + Math.random() * 0.07) + ')';
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 10 + Math.random() * 30, 7 + Math.random() * 20, Math.random() * 3, 0, 6.283); x.fill();
+    }
+  } else {                                            // hide
+    for (i = 0; i < 900; i++) {
+      x.fillStyle = grey(198, 80, 0.08 + Math.random() * 0.18);
+      x.beginPath(); x.ellipse(Math.random() * S, Math.random() * S, 2 + Math.random() * 9, 2 + Math.random() * 8, Math.random() * 3, 0, 6.283); x.fill();
+    }
+    for (i = 0; i < 260; i++) {                       // warts / bumps
+      var wv = Math.round(160 + Math.random() * 40);
+      x.fillStyle = 'rgba(' + wv + ',' + wv + ',' + wv + ',0.5)';
+      x.beginPath(); x.arc(Math.random() * S, Math.random() * S, 1.5 + Math.random() * 3, 0, 6.283); x.fill();
+    }
+  }
+  var t = new T.CanvasTexture(c);
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = MAXANISO;
+  DETAIL[kind] = t;
+  return t;
+}
+
+var TEXREP = { rock: 2.2, snow: 2.6, wood: 2.0, cloth: 3.2, fur: 2.4, metal: 2.0, bone: 2.4, skin: 2.2, hide: 1.8 };
+var BUMP = { rock: 0.055, snow: 0.018, wood: 0.05, cloth: 0.014, fur: 0.045, metal: 0.008, bone: 0.02, skin: 0.012, hide: 0.04 };
+var ROUGH = { rock: 0.96, snow: 0.82, wood: 0.9, cloth: 0.96, fur: 0.94, metal: 0.38, bone: 0.8, skin: 0.78, hide: 0.9 };
+
+/* ---------- 2. pick a surface kind from a material's colour ---------- */
+function surfaceKind(col) {
+  var hsl = { h: 0, s: 0, l: 0 };
+  col.getHSL(hsl);
+  var h = hsl.h * 360, s = hsl.s, l = hsl.l;
+  if (s < 0.14 && l > 0.70) return 'snow';
+  if (s < 0.10) return l > 0.45 ? 'rock' : 'bone';
+  if (s < 0.26 && l > 0.55) return 'rock';
+  if (h >= 65 && h <= 175) return 'hide';             // greens: troll, draugr, foliage
+  if (h >= 175 && h <= 265) return 'metal';           // steel blues
+  if (h >= 12 && h <= 48) return l > 0.42 ? 'wood' : 'wood';
+  if (h < 12 || h > 330) return 'cloth';              // reds / cloak
+  return 'rock';
+}
+
+/* ---------- 3. swap materials, keeping colour and shading flags ---------- */
+var MATCACHE = {};
+function upgraded(old) {
+  if (!old || old.isMeshBasicMaterial || old.isSpriteMaterial) return old;
+  if (old.transparent && old.opacity < 0.85) return old;
+  var key = old.uuid;
+  if (MATCACHE[key]) return MATCACHE[key];
+  var kind = surfaceKind(old.color || new T.Color(0x888888));
+  var tex = detailTex(kind);
+  var m = new T.MeshStandardMaterial({
+    color: old.color ? old.color.clone() : 0x888888,
+    map: tex,
+    bumpMap: tex,
+    bumpScale: BUMP[kind],
+    roughness: ROUGH[kind],
+    metalness: kind === 'metal' ? 0.15 : 0.0,
+    flatShading: !!old.flatShading,
+    vertexColors: !!old.vertexColors,
+    side: old.side
+  });
+  if (old.emissive) { m.emissive = old.emissive.clone(); m.emissiveIntensity = old.emissiveIntensity || 1; }
+  if (old.map && old.vertexColors) {                  // terrain: keep its own snow map, add relief
+    m.map = old.map;
+    m.bumpMap = old.map;
+    m.bumpScale = 0.11;
+  }
+  if (old.map && !old.vertexColors) { m.map = old.map; m.bumpMap = old.map; }
+  m.needsUpdate = true;
+  MATCACHE[key] = m;
+  return m;
+}
+function upgradeTree(root) {
+  if (!root) return;
+  root.traverse(function (o) {
+    if (!o.isMesh && !o.isInstancedMesh) return;
+    if (Array.isArray(o.material)) { o.material = o.material.map(upgraded); return; }
+    o.material = upgraded(o.material);
+  });
+}
+upgradeTree(scene);
+
+/* keep future spawns textured too */
+var _spawnBase = spawnEnemy;
+spawnEnemy = function (type, x, z) {
+  var e = _spawnBase(type, x, z);
+  try { upgradeTree(e.obj); } catch (err) { }
+  return e;
+};
+
+/* ---------- 4. lighting: one strong key, soft shadows, cool fill ---------- */
+var KEY_INT = 2.35, FILL_INT = 0.16;
+scene.traverse(function (o) {
+  if (!o.isLight) return;
+  if (o.isHemisphereLight) o.intensity = 0.34;
+  else if (o.isAmbientLight) o.intensity = 0.10;
+  else if (o.isDirectionalLight && o !== sun) o.intensity = FILL_INT;
+});
+sun.intensity = KEY_INT;
+sun.color.setHex(0xffc48c);
+sun.shadow.mapSize.width = 4096;
+sun.shadow.mapSize.height = 4096;
+sun.shadow.camera.left = -46; sun.shadow.camera.right = 46;
+sun.shadow.camera.top = 46; sun.shadow.camera.bottom = -46;
+sun.shadow.camera.near = 1; sun.shadow.camera.far = 220;
+sun.shadow.bias = -0.00035;
+sun.shadow.normalBias = 0.018;
+sun.shadow.camera.updateProjectionMatrix();
+
+var rim = new T.DirectionalLight(0x7aa8e8, 0.55);
+rim.position.set(70, 26, -95);
+scene.add(rim);
+
+renderer.toneMappingExposure = 0.95;
+scene.fog = new T.Fog(0xa8bccf, 70, 360);
+
+/* the shadow camera follows the player so shadows stay sharp everywhere */
+(function followShadow() {
+  var p = player.pos;
+  sun.position.set(p.x - 92, 34, p.z + 58);
+  sun.target.position.set(p.x, 0, p.z);
+  sun.target.updateMatrixWorld();
+  rim.position.set(p.x + 70, 26, p.z - 95);
+  rim.target.position.set(p.x, 0, p.z);
+  rim.target.updateMatrixWorld();
+  requestAnimationFrame(followShadow);
+})();
+
 })();
 
 </script>
